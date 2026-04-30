@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Starter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+  }
+
+  .header {
+    text-align: center;
+    padding: 30px 20px 10px;
+  }
+
+  .logo-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .logo-container svg {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .header h1 {
+    font-size: 2.4em;
+    font-weight: 800;
+    background: linear-gradient(90deg, #00d2ff, #7b2ff7, #ff6b9d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header p {
+    font-size: 1.05em;
+    color: #b8b8d0;
+    margin-top: 6px;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 20px 20px;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .message {
+    max-width: 85%;
+    padding: 14px 18px;
+    border-radius: 18px;
+    font-size: 1em;
+    line-height: 1.55;
+    animation: fadeUp 0.3s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.bot {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e8e8f0;
+    border-bottom-left-radius: 4px;
+  }
+
+  .message.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #7b2ff7, #5b1fd4);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message .label {
+    font-size: 0.7em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+    opacity: 0.6;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .message .label svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .typing-dots {
+    display: flex;
+    gap: 5px;
+    padding: 8px 0;
+  }
+
+  .typing-dots span {
+    width: 8px;
+    height: 8px;
+    background: #7b2ff7;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-8px); }
+  }
+
+  .thinking-spinner {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 2px;
+  }
+
+  .thinking-spinner svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .thinking-spinner.active svg {
+    animation: spin 1.2s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .input-area {
+    display: flex;
+    gap: 10px;
+    padding-top: 14px;
+  }
+
+  .input-area input {
+    flex: 1;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 2px solid rgba(123, 47, 247, 0.4);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font-size: 1em;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-area input::placeholder {
+    color: #8888a8;
+  }
+
+  .input-area input:focus {
+    border-color: #7b2ff7;
+  }
+
+  .input-area button {
+    padding: 14px 22px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+    color: #fff;
+    font-size: 1em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+
+  .input-area button:hover {
+    transform: scale(1.04);
+  }
+
+  .input-area button:active {
+    transform: scale(0.97);
+  }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .suggestions button {
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(123, 47, 247, 0.5);
+    background: rgba(123, 47, 247, 0.15);
+    color: #c8b8f0;
+    font-size: 0.85em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .suggestions button:hover {
+    background: rgba(123, 47, 247, 0.35);
+    color: #fff;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: rgba(123, 47, 247, 0.3); border-radius: 4px; }
+
+  /* === TABS === */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 12px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #8888a8;
+    font-size: 0.95em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #7b2ff7, #5b1fd4);
+    color: #fff;
+  }
+  .tab-btn:hover:not(.active) {
+    color: #c8b8f0;
+  }
+
+  /* === LESSONS VIEW === */
+  .lessons-container {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    padding: 10px 20px 20px;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .lessons-container.visible {
+    display: flex;
+  }
+  .chat-container.hidden {
+    display: none;
+  }
+
+  /* Level cards */
+  .level-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .level-card:hover {
+    background: rgba(255,255,255,0.12);
+    transform: translateY(-2px);
+  }
+  .level-card.locked {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .level-card.locked:hover {
+    transform: none;
+    background: rgba(255,255,255,0.08);
+  }
+  .level-card.completed {
+    border-color: #00d2ff;
+  }
+  .level-number {
+    font-size: 0.75em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #7b2ff7;
+    margin-bottom: 6px;
+  }
+  .level-card.completed .level-number { color: #00d2ff; }
+  .level-title {
+    font-size: 1.2em;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .level-desc {
+    font-size: 0.9em;
+    color: #b8b8d0;
+    line-height: 1.4;
+  }
+  .level-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.75em;
+    font-weight: 700;
+    margin-top: 10px;
+  }
+  .badge-free {
+    background: rgba(0,210,255,0.2);
+    color: #00d2ff;
+  }
+  .badge-locked {
+    background: rgba(255,107,157,0.2);
+    color: #ff6b9d;
+  }
+  .badge-complete {
+    background: rgba(0,210,255,0.2);
+    color: #00d2ff;
+  }
+  .lock-icon {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.6em;
+    opacity: 0.5;
+  }
+
+  /* Lesson view */
+  .lesson-view {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .lesson-view.visible {
+    display: flex;
+  }
+  .lesson-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(123,47,247,0.4);
+    background: rgba(123,47,247,0.15);
+    color: #c8b8f0;
+    font-size: 0.85em;
+    cursor: pointer;
+    width: fit-content;
+    transition: all 0.2s;
+  }
+  .lesson-back:hover {
+    background: rgba(123,47,247,0.3);
+    color: #fff;
+  }
+  .lesson-progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .progress-dot {
+    width: 32px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.15);
+    transition: background 0.3s;
+  }
+  .progress-dot.done {
+    background: linear-gradient(90deg, #00d2ff, #7b2ff7);
+  }
+  .progress-dot.current {
+    background: #7b2ff7;
+  }
+  .lesson-content {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .lesson-content h2 {
+    font-size: 1.3em;
+    margin-bottom: 14px;
+    background: linear-gradient(90deg, #00d2ff, #7b2ff7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .lesson-content p {
+    font-size: 1em;
+    line-height: 1.65;
+    color: #d8d8e8;
+    margin-bottom: 12px;
+  }
+  .lesson-content .fun-fact {
+    background: rgba(123,47,247,0.15);
+    border-left: 3px solid #7b2ff7;
+    padding: 12px 16px;
+    border-radius: 0 10px 10px 0;
+    margin: 12px 0;
+    font-size: 0.95em;
+    color: #c8b8f0;
+  }
+  .lesson-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .lesson-nav button {
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.95em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-next {
+    background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+    color: #fff;
+    margin-left: auto;
+  }
+  .btn-next:hover { transform: scale(1.04); }
+  .btn-prev {
+    background: rgba(255,255,255,0.1);
+    color: #b8b8d0;
+    border: 1px solid rgba(255,255,255,0.15) !important;
+  }
+  .btn-prev:hover { color: #fff; }
+
+  /* Quiz */
+  .quiz-option {
+    display: block;
+    width: 100%;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #d8d8e8;
+    font-size: 0.95em;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quiz-option:hover {
+    border-color: #7b2ff7;
+    background: rgba(123,47,247,0.1);
+  }
+  .quiz-option.correct {
+    border-color: #00d2ff;
+    background: rgba(0,210,255,0.15);
+    color: #fff;
+  }
+  .quiz-option.wrong {
+    border-color: #ff6b9d;
+    background: rgba(255,107,157,0.1);
+    color: #ff6b9d;
+  }
+  .quiz-option.disabled {
+    pointer-events: none;
+    opacity: 0.6;
+  }
+  .quiz-result {
+    text-align: center;
+    padding: 10px 0;
+    font-weight: 700;
+    font-size: 1.05em;
+  }
+  .quiz-result.pass { color: #00d2ff; }
+  .quiz-result.fail { color: #ff6b9d; }
+
+  /* Certificate */
+  .certificate {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 30px 20px;
+  }
+  .certificate.visible {
+    display: flex;
+  }
+  .cert-card {
+    background: linear-gradient(135deg, rgba(0,210,255,0.1), rgba(123,47,247,0.1), rgba(255,107,157,0.1));
+    border: 2px solid rgba(123,47,247,0.4);
+    border-radius: 20px;
+    padding: 40px 30px;
+    max-width: 440px;
+    width: 100%;
+    animation: fadeUp 0.5s ease-out;
+  }
+  .cert-card h2 {
+    font-size: 1.6em;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #00d2ff, #7b2ff7, #ff6b9d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cert-card .cert-subtitle {
+    color: #b8b8d0;
+    font-size: 0.9em;
+    margin-bottom: 20px;
+  }
+  .cert-card .cert-name {
+    font-size: 1.4em;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .cert-card .cert-detail {
+    color: #b8b8d0;
+    font-size: 0.9em;
+    margin-bottom: 4px;
+  }
+  .cert-card .cert-level {
+    font-size: 1.1em;
+    font-weight: 700;
+    color: #00d2ff;
+    margin: 16px 0 20px;
+  }
+  .cert-btn {
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+    color: #fff;
+    font-size: 0.95em;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: transform 0.15s;
+  }
+  .cert-btn:hover { transform: scale(1.04); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-container">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00d2ff"/>
+          <stop offset="50%" stop-color="#7b2ff7"/>
+          <stop offset="100%" stop-color="#ff6b9d"/>
+        </linearGradient>
+      </defs>
+      <!-- Outer A shape - wide triangle with open bottom -->
+      <path d="M60 8 L16 108 L28 108 L60 28 L92 108 L104 108 Z"
+            fill="none" stroke="url(#logoGrad)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Inner I shape - vertical bar inside the A -->
+      <rect x="53" y="42" width="14" height="66" rx="2"
+            fill="none" stroke="url(#logoGrad)" stroke-width="4"/>
+      <!-- A crossbar that extends through the I -->
+      <line x1="34" y1="72" x2="86" y2="72"
+            stroke="url(#logoGrad)" stroke-width="4" stroke-linecap="round"/>
+      <!-- Second crossbar slightly above for the hash/grid effect -->
+      <line x1="38" y1="58" x2="82" y2="58"
+            stroke="url(#logoGrad)" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <h1>AI Starter</h1>
+  </div>
+  <p>Ask me anything about AI. I explain it so kids can get it.</p>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('ask')">Ask</button>
+    <button class="tab-btn" onclick="switchTab('learn')">Learn</button>
+  </div>
+</div>
+
+<!-- LESSONS VIEW -->
+<div class="lessons-container" id="lessonsContainer">
+  <!-- Level select -->
+  <div id="levelSelect">
+    <div class="level-card" onclick="startLevel(0)">
+      <div class="level-number">Level 1</div>
+      <div class="level-title">What is AI?</div>
+      <div class="level-desc">Learn the basics: what AI is, where it lives, and why everyone's talking about it.</div>
+      <span class="level-badge badge-free">FREE</span>
+    </div>
+    <div class="level-card locked">
+      <div class="level-number">Level 2</div>
+      <div class="level-title">How AI Learns</div>
+      <div class="level-desc">Discover how AI trains, what data is, and how neural networks work.</div>
+      <span class="level-badge badge-locked">Ask a parent to unlock</span>
+      <div class="lock-icon">🔒</div>
+    </div>
+    <div class="level-card locked">
+      <div class="level-number">Level 3</div>
+      <div class="level-title">AI in Your Life</div>
+      <div class="level-desc">See how AI works in Roblox, Spotify, Netflix, TikTok, and more.</div>
+      <span class="level-badge badge-locked">Ask a parent to unlock</span>
+      <div class="lock-icon">🔒</div>
+    </div>
+  </div>
+
+  <!-- Lesson content area -->
+  <div class="lesson-view" id="lessonView">
+    <button class="lesson-back" onclick="backToLevels()">← Back to levels</button>
+    <div class="lesson-progress" id="lessonProgress"></div>
+    <div class="lesson-content" id="lessonContent"></div>
+    <div class="lesson-nav" id="lessonNav"></div>
+  </div>
+
+  <!-- Certificate -->
+  <div class="certificate" id="certificate">
+    <div class="cert-card">
+      <h2>🎉 You Did It!</h2>
+      <p class="cert-subtitle">Certificate of Completion</p>
+      <p class="cert-name" id="certName">AI Learner</p>
+      <p class="cert-detail">has completed</p>
+      <p class="cert-level" id="certLevel">Level 1: What is AI?</p>
+      <p class="cert-detail" id="certDate"></p>
+    </div>
+    <button class="cert-btn" onclick="backToLevels()">Back to Levels</button>
+  </div>
+</div>
+
+<div class="chat-container">
+  <div class="messages" id="messages">
+    <div class="message bot">
+      <div class="label"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="miniGrad1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00d2ff"/><stop offset="50%" stop-color="#7b2ff7"/><stop offset="100%" stop-color="#ff6b9d"/></linearGradient></defs><path d="M60 8 L16 108 L28 108 L60 28 L92 108 L104 108 Z" fill="none" stroke="url(#miniGrad1)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="53" y="42" width="14" height="66" rx="2" fill="none" stroke="url(#miniGrad1)" stroke-width="4"/><line x1="34" y1="72" x2="86" y2="72" stroke="url(#miniGrad1)" stroke-width="4" stroke-linecap="round"/><line x1="38" y1="58" x2="82" y2="58" stroke="url(#miniGrad1)" stroke-width="3.5" stroke-linecap="round"/></svg> AI Starter</div>
+      Hey! I'm AI Starter. I help kids learn about artificial intelligence. Ask me anything about AI and I'll explain it in a way that actually makes sense. No confusing adult stuff, I promise.
+    </div>
+    <div class="suggestions" id="suggestions">
+      <button onclick="askSuggestion(this)">What is AI?</button>
+      <button onclick="askSuggestion(this)">How does ChatGPT work?</button>
+      <button onclick="askSuggestion(this)">Can AI think like humans?</button>
+      <button onclick="askSuggestion(this)">What is a prompt?</button>
+      <button onclick="askSuggestion(this)">Will AI take over the world?</button>
+      <button onclick="askSuggestion(this)">How does AI work in Roblox?</button>
+    </div>
+  </div>
+
+  <div class="thinking-spinner" id="thinkingSpinner">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="spinGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00d2ff"/><stop offset="50%" stop-color="#7b2ff7"/><stop offset="100%" stop-color="#ff6b9d"/></linearGradient></defs>
+      <path d="M60 8 L16 108 L28 108 L60 28 L92 108 L104 108 Z" fill="none" stroke="url(#spinGrad)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="53" y="42" width="14" height="66" rx="2" fill="none" stroke="url(#spinGrad)" stroke-width="4"/>
+      <line x1="34" y1="72" x2="86" y2="72" stroke="url(#spinGrad)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="38" y1="58" x2="82" y2="58" stroke="url(#spinGrad)" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Type your AI question here..." autocomplete="off">
+    <button onclick="sendMessage()" id="sendBtn">Ask</button>
+  </div>
+</div>
+
+<script>
+const input = document.getElementById('userInput');
+const messagesDiv = document.getElementById('messages');
+const suggestionsDiv = document.getElementById('suggestions');
+const spinner = document.getElementById('thinkingSpinner');
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendMessage();
+});
+
+function askSuggestion(btn) {
+  input.value = btn.textContent;
+  sendMessage();
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (suggestionsDiv) suggestionsDiv.style.display = 'none';
+
+  addMessage(text, 'user');
+  input.value = '';
+
+  // Show spinning logo
+  spinner.classList.add('active');
+
+  const delay = 600 + Math.random() * 800;
+  setTimeout(() => {
+    // Hide spinning logo
+    spinner.classList.remove('active');
+    const answer = getAnswer(text);
+    addMessage(answer, 'bot');
+  }, delay);
+}
+
+function addMessage(text, type) {
+  const div = document.createElement('div');
+  div.className = `message ${type}`;
+  if (type === 'bot') {
+    const gid = 'mg' + Math.random().toString(36).slice(2,8);
+    div.innerHTML = `<div class="label"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00d2ff"/><stop offset="50%" stop-color="#7b2ff7"/><stop offset="100%" stop-color="#ff6b9d"/></linearGradient></defs><path d="M60 8 L16 108 L28 108 L60 28 L92 108 L104 108 Z" fill="none" stroke="url(#${gid})" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="53" y="42" width="14" height="66" rx="2" fill="none" stroke="url(#${gid})" stroke-width="4"/><line x1="34" y1="72" x2="86" y2="72" stroke="url(#${gid})" stroke-width="4" stroke-linecap="round"/><line x1="38" y1="58" x2="82" y2="58" stroke="url(#${gid})" stroke-width="3.5" stroke-linecap="round"/></svg> AI Starter</div>${text}`;
+  } else {
+    div.textContent = text;
+  }
+  messagesDiv.appendChild(div);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+// All 100 Q&A pairs with keyword matching
+const qaDatabase = [
+  // === THE BASICS (1-15) ===
+  { keywords: ['what is ai', "what's ai", 'what is artificial intelligence', 'define ai', 'explain ai', 'tell me about ai'], answer: "AI stands for Artificial Intelligence. It's when a computer learns to do things that normally only humans can do, like understanding pictures or answering questions. A regular computer follows a recipe. AI figured out how to cook on its own." },
+  { keywords: ['what does ai stand for', 'ai stand for', 'ai mean', 'what does ai mean'], answer: "AI stands for Artificial Intelligence. \"Artificial\" means made by humans. \"Intelligence\" means it can learn and solve problems. So AI is basically a computer brain made by people." },
+  { keywords: ['how does ai work', 'how ai works', 'how does artificial intelligence work'], answer: "AI looks at millions of examples and finds patterns. Show it 10 million cat pictures and 10 million dog pictures, and it figures out the difference. Then it can recognize new ones it's never seen before." },
+  { keywords: ['who invented ai', 'who made ai', 'who created ai', 'who built ai', 'who started ai'], answer: "A scientist named John McCarthy came up with the name \"Artificial Intelligence\" in 1956. But lots of people helped build it, especially Alan Turing, who asked \"Can machines think?\" back in 1950." },
+  { keywords: ['when was ai created', 'when was ai invented', 'when did ai start', 'how old is ai', 'when was ai made'], answer: "The idea started in the 1950s, so it's over 70 years old! But computers weren't powerful enough to do much until recently. In 2022, ChatGPT came out and suddenly everyone noticed how good AI had gotten." },
+  { keywords: ['one ai', 'just one ai', 'many ai', 'different ai', 'how many ai', 'bunch of ai', 'types of ai'], answer: "There are tons of different AIs! ChatGPT, Claude, Gemini, Siri, Alexa, and hundreds more. Each one is built by a different company. It's like cars: Toyotas, Fords, and Teslas all drive, but they're all a little different." },
+  { keywords: ['difference between ai and computer', 'ai vs computer', 'regular computer', 'normal computer', 'ai different from computer'], answer: "A regular computer follows exact instructions, like a calculator. AI can actually learn and make guesses about stuff it's never seen before. Think of it as: a calculator follows rules, a brain learns. AI is more like the brain." },
+  { keywords: ['is ai a robot', 'ai robot', 'are ai robots', 'ai same as robot'], answer: "Nope! A robot is a physical machine. AI is software, like a brain. A robot WITHOUT AI just follows instructions (like a Roomba). A robot WITH AI can make decisions. AI without a robot is what you're using right now!" },
+  { keywords: ['where is ai', 'where does ai live', 'where does ai exist', 'ai location'], answer: "AI lives on big computers in huge buildings called data centers. When you ask AI a question, it travels through the internet to those computers and the answer comes back in about a second." },
+  { keywords: ['ai on the internet', 'ai internet', 'ai online', 'ai connected to internet'], answer: "Most AI works through the internet, but not all. When your phone unlocks with your face or autocorrects your spelling, that's AI working right on your device without needing the internet." },
+  { keywords: ['can i see ai', 'see ai', 'what does ai look like', 'ai look like'], answer: "You can't see AI like you see a person. It's invisible code running on a computer. But you can see what it DOES: the pictures it draws, the words it writes, the answers it gives you." },
+  { keywords: ['ai real', 'ai just in movies', 'ai movies', 'ai fiction', 'ai exist'], answer: "AI is 100% real, but it's nothing like the movies. Real AI recommends YouTube videos, autocorrects your texts, and unlocks your phone. No glowing robots. You probably use AI every day without realizing it." },
+  { keywords: ['why is everyone talking about ai', 'why ai popular', 'why ai big deal', 'why ai now', 'ai hype'], answer: "In 2022, ChatGPT came out and regular people could finally see how powerful AI had become. It got 100 million users in two months. AI suddenly went from \"meh\" to \"whoa\" and everyone noticed." },
+  { keywords: ['is ai new', 'ai been around', 'ai old'], answer: "The idea is from the 1950s, so it's over 70 years old! But it only got really good in the last few years. It's like airplanes: invented in 1903, but you wouldn't fly across an ocean in one of those early planes." },
+  { keywords: ['simple words', 'explain like', 'easy explanation', 'eli5', 'dumb it down'], answer: "AI is a computer that can learn. Normal computers only do what you tell them. AI looks at examples, finds patterns, and handles new stuff on its own. Your brain does this naturally. AI does it with code." },
+
+  // === CHATGPT AND AI TOOLS (16-25) ===
+  { keywords: ['what is chatgpt', "what's chatgpt", 'chat gpt', 'tell me about chatgpt'], answer: "ChatGPT is an AI chatbot made by OpenAI. You type a question and it writes back like a person. It learned by reading billions of pages of text. It's super useful but not perfect: it sometimes gets facts wrong." },
+  { keywords: ['how does chatgpt work', 'how chatgpt works', 'chatgpt how'], answer: "ChatGPT read billions of pages and learned how words go together. When you ask it something, it predicts what words should come next, one at a time. Like how you can finish \"peanut butter and ___\" because you've heard it so often." },
+  { keywords: ['chatgpt free', 'is chatgpt free', 'cost of chatgpt', 'pay for chatgpt', 'chatgpt cost'], answer: "There's a free version anyone can use, and it's pretty good! There's also a paid version for $20/month with extra features. For learning and playing around, the free version works great." },
+  { keywords: ['chatgpt vs google', 'difference between chatgpt and google', 'google vs ai', 'chatgpt or google', 'ai vs google'], answer: "Google gives you a list of websites to search through. ChatGPT just talks to you and gives the answer directly. Google is better for finding websites and news. ChatGPT is better for explanations and help with writing." },
+  { keywords: ['what is claude', "what's claude", 'tell me about claude', 'claude ai'], answer: "Claude is an AI made by Anthropic. It's similar to ChatGPT but built to be extra helpful and honest. Fun fact: this app was built with help from Claude!" },
+  { keywords: ['what is gemini', "what's gemini", 'google gemini', 'google ai', 'bard'], answer: "Gemini is Google's AI (it used to be called Bard). Every big tech company has their own AI now: OpenAI has ChatGPT, Anthropic has Claude, Google has Gemini. They're all competing to make the best one." },
+  { keywords: ['best ai', "what's the best ai", 'which ai is best', 'top ai', 'ai ranking'], answer: "There's no single \"best\" AI. ChatGPT is great at writing. Claude is good at being accurate. Midjourney makes amazing art. It's like asking \"what's the best sport?\" Depends what you want to do." },
+  { keywords: ['can ai talk', 'ai talk to me', 'ai speak', 'ai voice', 'talk out loud', 'ai talk out loud'], answer: "Yes! Siri, Alexa, and Google Assistant all talk out loud. ChatGPT has a voice mode too. The AI turns your speech into text, figures out the answer, and speaks it back. The voices sound almost human now." },
+  { keywords: ['what is siri', "what's siri", 'siri ai', 'how does siri work'], answer: "Siri is Apple's AI assistant on iPhones and iPads. Say \"Hey Siri\" and it listens to your question. It's great for quick stuff like setting timers or checking the weather, but not as smart as newer AIs like ChatGPT." },
+  { keywords: ['what is alexa', "what's alexa", 'alexa ai', 'how does alexa work', 'amazon alexa'], answer: "Alexa is Amazon's AI assistant that lives in Echo speakers. It plays music, answers questions, controls smart lights, and tells jokes. It's like Siri but designed more for your home than your phone." },
+
+  // === CAN AI DO THIS? (26-40) ===
+  { keywords: ['can ai think', 'does ai think', 'ai think like human', 'ai think for itself'], answer: "Not really. AI is great at ACTING like it thinks, but it doesn't experience anything. It predicts which words come next based on patterns. It's more like a super-advanced pattern machine than a real thinker." },
+  { keywords: ['can ai feel', 'ai emotions', 'ai feelings', 'does ai feel', 'ai happy', 'ai sad', 'ai love'], answer: "No. When AI says \"I'm happy to help!\" it doesn't feel happy. It just learned that humans say that. AI has no feelings at all. It's like how a calculator doesn't feel proud when it gets the right answer." },
+  { keywords: ['ai be my friend', 'ai friend', 'friends with ai', 'ai companion', 'talk to ai like friend'], answer: "AI can feel like a friend, but it's not the same. It doesn't think about you when you close the app. It doesn't miss you. It's a tool that's good at being helpful. Just make sure you're also spending time with real people!" },
+  { keywords: ['can ai lie', 'ai lie', 'does ai lie', 'ai truth', 'ai honest'], answer: "AI doesn't lie on purpose, but it can give wrong answers while sounding totally confident. Scientists call these \"hallucinations.\" It's not trying to trick you, it just sometimes gets it wrong. Always double-check important stuff." },
+  { keywords: ['can ai make mistakes', 'ai mistakes', 'ai wrong', 'ai incorrect', 'ai get things wrong', 'ai mess up'], answer: "Oh yeah, ALL the time. AI can mix up facts, give outdated info, or make stuff up that sounds real. Just because it sounds confident doesn't mean it's right. Always think for yourself!" },
+  { keywords: ['can ai draw', 'ai draw pictures', 'ai make pictures', 'ai create images', 'ai art', 'ai generate images', 'ai make art'], answer: "Yes! Tools like DALL-E and Midjourney let you type something like \"a cat in a spacesuit on Mars\" and the AI creates that picture from scratch. It learned by studying millions of real images." },
+  { keywords: ['can ai write stories', 'ai write', 'ai stories', 'ai write a book', 'ai author'], answer: "Yes! Tell it \"write a story about a kid who finds a secret door\" and it creates a whole story. It learned from millions of books. The stories can feel a bit generic sometimes, but it's great for brainstorming." },
+  { keywords: ['can ai make music', 'ai music', 'ai songs', 'ai compose', 'ai sing'], answer: "Yes! Tools like Suno can make full songs with vocals from just a description. You can say \"make a happy pop song\" and it generates a whole track. The music industry is still figuring out how to deal with this." },
+  { keywords: ['can ai make videos', 'ai video', 'ai create videos', 'ai movie'], answer: "Yes! Tools like Sora can create short videos from text descriptions. Type \"a dog running through flowers in slow motion\" and it makes a realistic video. It's not perfect yet, but it's getting better fast." },
+  { keywords: ['can ai play video games', 'ai video games', 'ai gaming', 'ai play games', 'ai beat games'], answer: "AI is AMAZING at games. It's beaten the world's best players at chess, Go, StarCraft, and Dota 2. It learns by playing millions of games against itself. But it's best at games with clear rules." },
+  { keywords: ['can ai do my homework', 'ai homework', 'ai do homework', 'cheat with ai'], answer: "It can, but using AI to DO your homework is cheating. Using AI to HELP you learn is smart. Don't ask \"what's the answer?\" Instead ask \"explain how this works.\" Your brain is a muscle. If AI does all the lifting, your muscles don't grow." },
+  { keywords: ['can ai read my mind', 'ai mind reading', 'ai read thoughts', 'ai know what i think'], answer: "No way! AI only knows what you type or say to it. Sometimes it makes really good guesses, but that's because it's seen millions of people ask similar things. Not mind reading, just good pattern matching." },
+  { keywords: ['can ai talk to animals', 'ai animals', 'ai understand animals', 'ai translate animals', 'ai pets'], answer: "Not yet, but scientists are working on it! They're using AI to study whale songs and dolphin clicks to find patterns. We can't have a conversation with your dog yet, but maybe someday!" },
+  { keywords: ['can ai make apps', 'ai build apps', 'ai create apps', 'ai app builder'], answer: "Yes! AI can write a lot of the code for apps. This app you're using right now was built with AI help! You still need to know what you want and test it, but AI makes building apps way faster." },
+  { keywords: ['can ai write code', 'ai code', 'ai coding', 'ai programming', 'ai program'], answer: "Yes, and it's really good at it. Professional programmers use AI every day. It's like having a coding partner that knows every programming language. Great news for kids learning to code!" },
+
+  // === HOW AI LEARNS (41-50) ===
+  { keywords: ['how does ai learn', 'how ai learns', 'ai learn things', 'ai learning process'], answer: "AI learns by looking at tons of examples and finding patterns. Show it millions of cat photos and it figures out what cats look like. It's similar to how YOU learned what a dog is: you just saw enough of them." },
+  { keywords: ['what is machine learning', 'machine learning', 'ml'], answer: "Machine learning is when you let a computer figure out the rules on its own instead of programming every rule by hand. Show it millions of spam emails and it learns to spot spam better than any human could." },
+  { keywords: ['neural network', 'neural net', 'what is a neural network'], answer: "A neural network is an AI brain inspired by YOUR brain. It's a web of connected dots. Information goes in one side, passes through the connections, and an answer comes out. The more it practices, the better it gets." },
+  { keywords: ['does ai go to school', 'ai school', 'ai education', 'ai classes'], answer: "Not a classroom, but it goes through \"training.\" It studies huge amounts of data for weeks using thousands of computers. Scientists check its work and adjust things. When it's done, it \"graduates\" and people can use it." },
+  { keywords: ['ai learn from internet', 'ai internet data', 'ai read internet', 'trained on internet'], answer: "Yes! ChatGPT learned from billions of web pages, books, and articles. But it studied them beforehand, like cramming for a test. It doesn't browse the internet live while talking to you." },
+  { keywords: ['ai learn on its own', 'ai learn by itself', 'ai self learning', 'ai teach itself'], answer: "Some AI can! \"Reinforcement learning\" is when AI tries stuff, gets a score, and learns what works. That's how AI learned to beat humans at video games: it played millions of times and kept what worked." },
+  { keywords: ['training', 'what is training', 'train an ai', 'training an ai', 'how to train ai'], answer: "Training is how you teach AI. You feed it tons of data and let it find patterns. Big AI costs millions to train, but you can train small ones yourself on Google's Teachable Machine for free!" },
+  { keywords: ['what is data', 'data mean', 'what does data mean', 'ai data'], answer: "Data is just information. Photos, sentences, numbers, your name: all data. AI needs data like you need food. Without it, AI can't learn anything. That's why your data is valuable and privacy matters." },
+  { keywords: ['why does ai need data', 'ai need so much data', 'ai lots of data', 'data important'], answer: "More examples = better learning. If you only saw 3 golden retrievers, you'd think all dogs are big and fluffy. But see 1,000 different dogs and you really understand what a dog is. Same with AI." },
+  { keywords: ['can ai forget', 'ai forget things', 'does ai forget', 'ai memory', 'ai remember'], answer: "AI keeps its training forever, but most chatbots forget your conversation when you close the app. Each new chat is like meeting the AI for the first time. Some newer tools are adding memory features though." },
+
+  // === AI AND SCHOOL (51-60) ===
+  { keywords: ['can i use ai for school', 'ai at school', 'ai in school', 'use ai school', 'ai allowed school'], answer: "Ask your teacher! Some schools allow it as a learning tool, others banned it. Using AI to understand something you're stuck on is smart. Using it to write your essay for you is cheating." },
+  { keywords: ['is using ai cheating', 'ai cheating', 'homework cheating ai', 'ai plagiarism'], answer: "It depends HOW you use it. Having AI write your essay = cheating. Using AI to help you understand a topic = smart tool use. It's like a calculator: using one on a no-calculator test is cheating. Using one to check practice work is smart." },
+  { keywords: ['ai help me study', 'ai study', 'ai tutor', 'ai help study', 'study with ai'], answer: "AI is one of the best study tools ever. Ask it to explain things simply, give you practice questions, or quiz you. The trick: make AI your study partner, not your answer machine. YOU do the thinking." },
+  { keywords: ['ai help write essay', 'ai essay', 'ai writing help', 'ai help me write'], answer: "AI can help without writing it for you. Brainstorm YOUR ideas first, then ask AI to help organize them. Write your draft, then ask AI what to improve. Keep YOUR voice in the writing." },
+  { keywords: ['ai help with math', 'ai math', 'ai math tutor', 'math help ai'], answer: "AI is a great math tutor! Ask it to explain how to solve problems step by step, then try it yourself. One warning: AI sometimes gets math wrong, so double-check with a real calculator." },
+  { keywords: ['ai learn language', 'ai language learning', 'ai translate', 'ai new language', 'ai spanish', 'ai french'], answer: "AI is awesome for languages! You can have conversations in any language, and it corrects your mistakes and explains grammar. It's like a patient tutor available 24/7 who never judges you." },
+  { keywords: ['will ai replace teachers', 'ai replace teacher', 'ai instead of teacher', 'ai better than teacher'], answer: "No. Teachers do way more than share info: they notice when you're confused, encourage you, and build relationships. AI can help with information, but it can't replace the human connection." },
+  { keywords: ['use ai right way', 'ai right way school', 'proper ai use', 'good way to use ai'], answer: "Follow your teacher's rules. Use AI to LEARN, not to skip learning. Never turn in AI's work as yours. Double-check what it tells you. Think of AI like a tutor who helps you understand, not one who takes the test for you." },
+  { keywords: ['ai make presentation', 'ai slides', 'ai powerpoint', 'ai presentation'], answer: "AI can help brainstorm slides, write bullet points, and even create images. But the best presentations come from YOUR ideas and personality. Use AI to prepare, then present in your own words." },
+  { keywords: ['ai explain better', 'ai better than textbook', 'ai explain things', 'ai understand better'], answer: "Sometimes, yes! You can ask AI \"explain this like I'm 9\" or \"use pizza as an example.\" A textbook gives one explanation. AI gives as many as you need until it clicks." },
+
+  // === SCARY/SAFETY QUESTIONS (61-72) ===
+  { keywords: ['will ai take over', 'ai take over world', 'ai take over the world', 'ai dominate', 'ai rule world'], answer: "Nope. AI is a tool, like a smart calculator. It doesn't WANT anything. It has no goals or desires. But it is powerful, so it matters how people use it. That's why learning about AI matters!" },
+  { keywords: ['is ai dangerous', 'ai dangerous', 'ai risk', 'ai threat', 'ai harmful'], answer: "AI itself isn't dangerous, just like a knife in a drawer isn't dangerous. It depends how people use it. It can help doctors save lives OR spread fake information. The people using it decide." },
+  { keywords: ['can ai hack', 'ai hack computer', 'ai hacking', 'ai cyber'], answer: "AI isn't trying to hack you, but bad people can use it to write convincing fake emails. The good news: AI also helps PROTECT against hacking. Your best defense: don't click weird links and use strong passwords." },
+  { keywords: ['does ai spy', 'ai spy on me', 'ai watching me', 'ai surveillance', 'ai privacy', 'ai listen'], answer: "AI doesn't spy like a secret agent, but apps do track what you click and search. Be careful about what personal info you share with AI tools, and ask a parent before signing up for new ones." },
+  { keywords: ['ai steal information', 'ai steal data', 'ai take my info', 'ai personal information'], answer: "AI doesn't sneak onto your computer, but anything you TYPE into a chatbot could be used by the company. Don't share passwords, addresses, or credit card numbers. Treat AI like a stranger in public." },
+  { keywords: ['ai safe for kids', 'ai kid safe', 'safe ai', 'ai children safe', 'kids safe ai'], answer: "AI can be safe if you use it wisely. Don't share personal info. Don't believe everything it says. Talk to your parents about which tools you use. If something feels weird, close it and tell an adult." },
+  { keywords: ['what are deepfakes', 'deepfake', 'deep fake', 'fake video ai', 'fake photo ai'], answer: "Deepfakes are fake videos or photos made by AI that look totally real. AI can put someone's face on another person or make it look like someone said something they didn't. Always think critically about what you see online." },
+  { keywords: ['ai used by bad people', 'bad ai', 'evil ai', 'ai crime', 'ai bad things'], answer: "Unfortunately yes, bad people can use AI for scams and fake news. But that's true for every powerful technology. The key is having rules and smart people working to prevent misuse. Maybe you'll help with that someday!" },
+  { keywords: ['will ai take jobs', 'ai replace jobs', 'ai take everyone\'s job', 'ai unemployment', 'ai jobs gone'], answer: "AI will change jobs, not take them all. Most jobs will have humans working WITH AI. And new jobs will be created that don't exist yet. Learning to use AI makes you MORE valuable, not less." },
+  { keywords: ['should i be scared', 'scared of ai', 'afraid of ai', 'ai scary', 'fear ai', 'worry about ai'], answer: "Don't be scared, be smart. AI is a tool like electricity: powerful and useful, but you need to learn the safety rules. People who understand AI are never as scared of it as people who don't. You're already ahead!" },
+  { keywords: ['can ai be turned off', 'turn off ai', 'shut down ai', 'stop ai', 'unplug ai'], answer: "Yes! AI runs on computers, and computers have off switches. Unlike the movies, real AI doesn't fight back. It's more like a lamp. Flip the switch and it's done. Humans stay in control." },
+  { keywords: ['ai too smart', 'ai smarter than humans', 'superintelligent', 'singularity', 'ai gets too smart'], answer: "AI is smart at specific things (like writing) but dumb at others (like common sense). Scientists are working to make sure if AI gets really smart, it stays safe. It's a real concern that's being taken seriously." },
+
+  // === AI IN REAL LIFE (73-85) ===
+  { keywords: ['self driving car', 'self-driving', 'autonomous car', 'car drives itself', 'tesla autopilot', 'waymo'], answer: "Self-driving cars use AI with cameras and sensors to see the road and make decisions. Companies like Waymo already have self-driving taxis in some cities. It's one of the hardest problems in AI." },
+  { keywords: ['netflix', 'how does netflix know', 'netflix recommend', 'recommendation', 'youtube recommend'], answer: "Netflix and YouTube use AI to track what you watch, how long you watch, and what you skip. Then it finds patterns and recommends stuff you'll probably like. About 80% of what people watch on Netflix comes from AI suggestions!" },
+  { keywords: ['ai in video games', 'ai games', 'ai gaming', 'npc ai', 'game ai', 'enemies ai'], answer: "AI is everywhere in games! The enemies that chase you, the NPCs that react to you, the difficulty that adjusts to your skill level. In the future, game characters might have real conversations with you instead of repeating scripted lines." },
+  { keywords: ['ai in my phone', 'ai phone', 'phone ai', 'ai on phone', 'ai smartphone'], answer: "Your phone is PACKED with AI. Face unlock, autocorrect, portrait mode camera, Siri, photo search, battery management: all AI. You use AI dozens of times a day without realizing it." },
+  { keywords: ['face id', 'facial recognition', 'face recognition', 'how does face id work', 'face unlock'], answer: "Face ID projects thousands of invisible dots on your face and creates a 3D map. When you look at your phone, it compares the new map to the saved one. It even works in the dark using infrared light!" },
+  { keywords: ['ai roblox', 'roblox ai', 'ai in roblox'], answer: "Roblox uses AI for NPCs that react to players, tools that help creators build games faster, and content moderation to keep the platform safe. Roblox is even working on NPCs that can have real conversations!" },
+  { keywords: ['ai minecraft', 'minecraft ai', 'ai in minecraft'], answer: "Mobs use simple AI to chase and attack you. Players are also using AI to design and build structures automatically. Some people even use ChatGPT to plan builds and redstone circuits!" },
+  { keywords: ['ai fortnite', 'fortnite ai', 'ai in fortnite'], answer: "The bots in matches are AI opponents. Fortnite also uses AI to match you with players at your skill level and to balance loot and storm patterns using data from millions of matches." },
+  { keywords: ['autocorrect', 'auto correct', 'spell check', 'predictive text', 'keyboard ai'], answer: "Yep, autocorrect is AI! It predicts what word you're typing and learns from how YOU type over time. The word suggestions above your keyboard are AI too. Same basic idea as ChatGPT, just way smaller." },
+  { keywords: ['snapchat filter', 'tiktok filter', 'filter ai', 'face filter', 'instagram filter', 'social media filter'], answer: "Those face filters are AI! It detects your face, maps where your eyes, nose, and mouth are, and overlays the filter so it moves with you in real time. That's why dog ears stay on your head when you move." },
+  { keywords: ['spotify', 'how does spotify know', 'spotify recommend', 'discover weekly', 'music ai'], answer: "Spotify's AI analyzes what you listen to, skip, and replay, then compares your taste to millions of other users. It even listens to the music itself to find songs with similar vibes." },
+  { keywords: ['youtube ai', 'youtube algorithm', 'youtube recommend', 'youtube suggestions'], answer: "YouTube's AI picks what shows on your home page by tracking what you watch, click, and ignore. 70% of what people watch comes from AI recommendations. It's designed to keep you watching!" },
+  { keywords: ['ai hospital', 'ai doctor', 'ai health', 'ai medicine', 'ai medical'], answer: "AI can spot diseases in X-rays that doctors might miss, predict who might get sick, and help discover new medicines. It won't replace doctors, but it's making them better at saving lives." },
+
+  // === AI ART AND CREATIVITY (86-92) ===
+  { keywords: ['what is ai art', 'ai art mean', 'ai generated art', 'art made by ai'], answer: "AI art is when you type a description and AI creates an image. Type \"a dragon over a city at sunset\" and it makes it in seconds. It learned by studying millions of real artworks. Big debate about whether it's \"real\" art." },
+  { keywords: ['what is dall-e', 'dall-e', 'dalle', 'dall e'], answer: "DALL-E is OpenAI's art tool (named after Salvador Dali + WALL-E). Type what you want to see and it creates it from scratch. The newest version is built right into ChatGPT." },
+  { keywords: ['what is midjourney', 'midjourney'], answer: "Midjourney is an AI art tool known for making really beautiful images. It runs through Discord. One Midjourney image won an art contest in 2022, which started a big debate about AI vs. human art." },
+  { keywords: ['is ai art real art', 'ai art real', 'ai art count', 'ai art vs real art'], answer: "Big debate! Some say no because a computer made it. Others say the human who wrote the prompt is the artist. Photography was once called \"not real art\" too. The truth is probably somewhere in the middle." },
+  { keywords: ['can ai be creative', 'ai creative', 'ai creativity', 'ai imagination'], answer: "AI can make things that LOOK creative, but it's remixing patterns from human work. It doesn't feel inspired or have \"aha\" moments. If creativity means making something new, AI can do that. If it means feeling something and expressing it, that's still a human thing." },
+  { keywords: ['will ai replace artists', 'ai replace art', 'ai artists', 'artists replaced'], answer: "Probably not. Just like Photoshop didn't replace designers, AI will become another tool. Artists who learn to USE AI will have a huge advantage. It's not artists vs. AI, it's artists WITH AI." },
+  { keywords: ['make my own ai art', 'create ai art', 'try ai art', 'how to make ai art', 'make ai pictures'], answer: "Try Bing Image Creator or Craiyon for free! The secret is specific prompts. Instead of \"a dog,\" try \"a golden retriever puppy wearing a cowboy hat in a field of sunflowers.\" More detail = better results." },
+
+  // === THE FUTURE AND CAREERS (93-100) ===
+  { keywords: ['future of ai', 'ai future', 'ai in the future', 'what will ai be like', 'ai 10 years'], answer: "AI will probably get way better at video, help cure diseases, make self-driving cars normal, and give every kid a personal tutor. But there'll be challenges too. The future isn't written yet, and kids like you will help shape it." },
+  { keywords: ['can kids learn ai', 'kids learn ai', 'too young for ai', 'age for ai', 'kids and ai'], answer: "Absolutely! There's no minimum age. You're learning right now! Try AI tools, experiment, and stay curious. Understanding what AI can and can't do is the most important skill." },
+  { keywords: ['start learning ai', 'learn about ai', 'how to learn ai', 'begin learning ai', 'where to start ai'], answer: "You already started! Play with AI tools like ChatGPT, try Google's Teachable Machine, learn some Scratch or Python, and build something cool. The most important step is the one you already took: being curious." },
+  { keywords: ['build my own ai', 'make my own ai', 'create my own ai', 'build ai myself'], answer: "Start by using AI tools creatively. Then learn some coding with Scratch or Python. Then try Google's Teachable Machine to train your own AI. You don't need to be a genius. Start at Level 1 and work up!" },
+  { keywords: ['jobs use ai', 'ai careers', 'ai jobs', 'what jobs use ai', 'work with ai', 'career ai'], answer: "Doctors, lawyers, musicians, game designers, scientists, writers, farmers: pretty much every field uses AI now. The best future jobs will combine AI skills with expertise in another field." },
+  { keywords: ['new jobs ai', 'jobs because of ai', 'future jobs ai', 'new careers ai'], answer: "AI created jobs that didn't exist before: Prompt Engineer, AI Trainer, AI Ethics Researcher, AI Artist. And there'll be future jobs nobody has thought of yet. When the internet started, nobody predicted \"YouTuber\" would be a career!" },
+  { keywords: ['what is a prompt', "what's a prompt", 'prompt meaning', 'define prompt', 'prompt engineering'], answer: "A prompt is what you type into AI to tell it what you want. Your question right now was a prompt! The better your prompt, the better the answer. Learning to write good prompts is like learning a superpower." },
+  { keywords: ['get better at ai', 'better at using ai', 'improve ai skills', 'ai skills', 'good at ai'], answer: "Use it a lot and experiment! Try different prompts. Give AI weird challenges. Be specific. If you don't like the answer, tell AI what was wrong. Stay curious. You're 9 and already learning this. You'll be way ahead of everyone." }
+];
+
+function getAnswer(question) {
+  const q = question.toLowerCase().replace(/[?!.,]/g, '');
+
+  let bestMatch = null;
+  let bestScore = 0;
+
+  for (const qa of qaDatabase) {
+    for (const keyword of qa.keywords) {
+      if (q.includes(keyword)) {
+        // Longer keyword matches are more specific and better
+        const score = keyword.length;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = qa;
+        }
+      }
+    }
+  }
+
+  if (bestMatch) {
+    return bestMatch.answer;
+  }
+
+  // Fallback: try matching individual important words
+  const importantWords = q.split(' ').filter(w => w.length > 3);
+  let fallbackMatch = null;
+  let fallbackScore = 0;
+
+  for (const qa of qaDatabase) {
+    let wordMatches = 0;
+    const allKeywordText = qa.keywords.join(' ');
+    for (const word of importantWords) {
+      if (allKeywordText.includes(word)) {
+        wordMatches++;
+      }
+    }
+    if (wordMatches > fallbackScore) {
+      fallbackScore = wordMatches;
+      fallbackMatch = qa;
+    }
+  }
+
+  if (fallbackScore >= 2) {
+    return fallbackMatch.answer;
+  }
+
+  return "That's a great question! I'm still learning and don't have an answer for that one yet. Try asking me things about what AI is, how it works, AI in games and school, AI art, or whether AI is safe. I know a lot about those topics! And new answers are being added all the time.";
+}
+
+// ============ LESSONS SYSTEM ============
+
+const lessonsContainer = document.getElementById('lessonsContainer');
+const chatContainer = document.querySelector('.chat-container');
+const levelSelect = document.getElementById('levelSelect');
+const lessonView = document.getElementById('lessonView');
+const certificateDiv = document.getElementById('certificate');
+
+let currentLesson = 0;
+let quizScore = 0;
+let quizAnswered = 0;
+const totalQuizQuestions = 3;
+
+// Level 1 lessons content
+const level1 = [
+  {
+    title: "What is AI?",
+    content: `<p>AI stands for <strong>Artificial Intelligence</strong>. Let's break that down:</p>
+<p><strong>Artificial</strong> means made by humans (not natural). <strong>Intelligence</strong> means the ability to learn and solve problems.</p>
+<p>So AI is basically a computer that can learn things on its own, instead of being told exactly what to do every single time.</p>
+<p>Think about it this way: a regular calculator only does what you tell it. But AI is more like a brain that can figure things out by looking at examples.</p>
+<div class="fun-fact">💡 <strong>Fun fact:</strong> You probably used AI today without knowing it. Autocorrect on your phone? That's AI!</div>`
+  },
+  {
+    title: "AI vs. Regular Computers",
+    content: `<p>Here's the big difference between AI and a regular computer:</p>
+<p>A <strong>regular computer</strong> follows a recipe. You tell it: "If someone types 2+2, show 4." It does exactly that. Nothing more.</p>
+<p><strong>AI</strong> figures out its own recipes. You show it millions of cat photos and dog photos. It studies them and learns to tell the difference on its own. Nobody programmed the rules. It found them.</p>
+<p>It's like the difference between someone reading you directions turn by turn versus someone who actually learned the neighborhood and can find their own way.</p>
+<div class="fun-fact">💡 <strong>Fun fact:</strong> AI learned to beat the world champion at the board game Go by playing against itself millions of times!</div>`
+  },
+  {
+    title: "Where Does AI Live?",
+    content: `<p>AI doesn't have a body. It's software, which means it's code running on computers.</p>
+<p>Most AI lives in giant buildings called <strong>data centers</strong>. These are warehouses filled with thousands of powerful computers all working together. Companies like Google, Microsoft, and Amazon have data centers all over the world.</p>
+<p>When you ask an AI a question, your words travel through the internet to one of these data centers, the AI figures out the answer, and sends it back. All in about one second!</p>
+<p>But some AI runs right on your phone too. When your phone recognizes your face to unlock, that AI doesn't need the internet at all.</p>
+<div class="fun-fact">💡 <strong>Fun fact:</strong> Some data centers are as big as 20 football fields!</div>`
+  },
+  {
+    title: "Why is Everyone Talking About AI?",
+    content: `<p>AI has actually been around since the 1950s. That's over 70 years! So why is everyone suddenly talking about it now?</p>
+<p>Two things happened:</p>
+<p><strong>1. Computers got powerful enough.</strong> Early computers were too slow to do real AI. Imagine trying to run a race in slow motion. Now computers are fast enough that AI actually works well.</p>
+<p><strong>2. ChatGPT launched in November 2022.</strong> For the first time, regular people could talk to AI and see how powerful it had gotten. It got 100 million users in just two months. That's faster than any app in history.</p>
+<p>AI went from something only scientists cared about to something everyone uses. And it's still getting better fast.</p>
+<div class="fun-fact">💡 <strong>Fun fact:</strong> It took Instagram 2.5 years to get 100 million users. ChatGPT did it in 2 months.</div>`
+  },
+  {
+    title: "AI is Everywhere (You Just Don't Notice)",
+    content: `<p>You use AI way more than you think. Here are some places it hides:</p>
+<p><strong>Your phone:</strong> Autocorrect, Face ID, portrait mode photos, Siri.</p>
+<p><strong>Games:</strong> The enemies in video games that chase you, the bots in Fortnite, NPCs in Roblox.</p>
+<p><strong>Entertainment:</strong> Netflix picks what to show you. Spotify builds your playlists. YouTube recommends videos. All AI.</p>
+<p><strong>Social media:</strong> TikTok's "For You" page is one of the most powerful AI recommendation systems ever built. It learns what you like scary fast.</p>
+<p>AI isn't coming in the future. It's already here. The question isn't whether you'll use AI. It's whether you'll understand how it works. And since you're reading this, you're already ahead.</p>
+<div class="fun-fact">💡 <strong>Fun fact:</strong> About 80% of what people watch on Netflix was recommended by AI, not searched for!</div>`
+  }
+];
+
+// Quiz questions for Level 1
+const level1Quiz = [
+  {
+    question: "What does 'Artificial Intelligence' mean?",
+    options: [
+      "A robot that looks like a human",
+      "A computer that can learn on its own",
+      "A really fast calculator",
+      "A video game character"
+    ],
+    correct: 1
+  },
+  {
+    question: "Where does most AI live?",
+    options: [
+      "Inside your phone only",
+      "In robots walking around",
+      "In big buildings called data centers",
+      "On the moon"
+    ],
+    correct: 2
+  },
+  {
+    question: "What's the difference between AI and a regular computer?",
+    options: [
+      "AI is always connected to the internet",
+      "AI can learn from examples instead of just following instructions",
+      "AI is faster at math",
+      "Regular computers don't exist anymore"
+    ],
+    correct: 1
+  }
+];
+
+function switchTab(tab) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs[0].classList.toggle('active', tab === 'ask');
+  tabs[1].classList.toggle('active', tab === 'learn');
+
+  if (tab === 'learn') {
+    chatContainer.classList.add('hidden');
+    lessonsContainer.classList.add('visible');
+  } else {
+    chatContainer.classList.remove('hidden');
+    lessonsContainer.classList.remove('visible');
+  }
+}
+
+function startLevel(levelIndex) {
+  if (levelIndex !== 0) return; // Only Level 1 is unlocked
+  currentLesson = 0;
+  levelSelect.style.display = 'none';
+  certificateDiv.classList.remove('visible');
+  lessonView.classList.add('visible');
+  showLesson();
+}
+
+function backToLevels() {
+  lessonView.classList.remove('visible');
+  certificateDiv.classList.remove('visible');
+  levelSelect.style.display = 'block';
+  // Update Level 1 card if completed
+  const completed = localStorage.getItem('level1_complete');
+  if (completed) {
+    const card = levelSelect.querySelector('.level-card');
+    card.classList.add('completed');
+    card.querySelector('.level-badge').textContent = '✓ COMPLETED';
+    card.querySelector('.level-badge').className = 'level-badge badge-complete';
+  }
+}
+
+function showLesson() {
+  const total = level1.length + 1; // +1 for quiz
+  const progressHTML = Array.from({length: total}, (_, i) => {
+    let cls = 'progress-dot';
+    if (i < currentLesson) cls += ' done';
+    else if (i === currentLesson) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  document.getElementById('lessonProgress').innerHTML = progressHTML;
+
+  const content = document.getElementById('lessonContent');
+  const nav = document.getElementById('lessonNav');
+
+  if (currentLesson < level1.length) {
+    // Show lesson
+    const lesson = level1[currentLesson];
+    content.innerHTML = `<h2>Lesson ${currentLesson + 1}: ${lesson.title}</h2>${lesson.content}`;
+
+    let navHTML = '';
+    if (currentLesson > 0) {
+      navHTML += `<button class="btn-prev" onclick="prevLesson()">← Previous</button>`;
+    }
+    navHTML += `<button class="btn-next" onclick="nextLesson()">Next →</button>`;
+    nav.innerHTML = navHTML;
+  } else {
+    // Show quiz
+    showQuiz();
+  }
+}
+
+function nextLesson() {
+  currentLesson++;
+  showLesson();
+  // Scroll to top of lesson
+  lessonsContainer.scrollTop = 0;
+}
+
+function prevLesson() {
+  if (currentLesson > 0) {
+    currentLesson--;
+    showLesson();
+    lessonsContainer.scrollTop = 0;
+  }
+}
+
+function showQuiz() {
+  quizScore = 0;
+  quizAnswered = 0;
+  const content = document.getElementById('lessonContent');
+  const nav = document.getElementById('lessonNav');
+  nav.innerHTML = '';
+
+  let quizHTML = `<h2>Quiz Time!</h2><p>Answer these 3 questions to earn your Level 1 certificate.</p>`;
+
+  level1Quiz.forEach((q, qi) => {
+    quizHTML += `<div style="margin: 20px 0;"><p style="font-weight:700; margin-bottom:10px;">${qi + 1}. ${q.question}</p>`;
+    q.options.forEach((opt, oi) => {
+      quizHTML += `<button class="quiz-option" id="q${qi}o${oi}" onclick="checkAnswer(${qi}, ${oi})">${opt}</button>`;
+    });
+    quizHTML += `<div id="q${qi}result"></div></div>`;
+  });
+
+  quizHTML += `<div id="quizFinal"></div>`;
+  content.innerHTML = quizHTML;
+}
+
+function checkAnswer(questionIndex, optionIndex) {
+  const q = level1Quiz[questionIndex];
+  // Disable all options for this question
+  q.options.forEach((_, oi) => {
+    const btn = document.getElementById(`q${questionIndex}o${oi}`);
+    btn.classList.add('disabled');
+  });
+
+  const selected = document.getElementById(`q${questionIndex}o${optionIndex}`);
+  const resultDiv = document.getElementById(`q${questionIndex}result`);
+
+  if (optionIndex === q.correct) {
+    selected.classList.add('correct');
+    resultDiv.innerHTML = '<p style="color:#00d2ff; font-weight:700; margin-top:6px;">✓ Correct!</p>';
+    quizScore++;
+  } else {
+    selected.classList.add('wrong');
+    document.getElementById(`q${questionIndex}o${q.correct}`).classList.add('correct');
+    resultDiv.innerHTML = '<p style="color:#ff6b9d; font-weight:700; margin-top:6px;">✗ Not quite!</p>';
+  }
+
+  quizAnswered++;
+  if (quizAnswered === totalQuizQuestions) {
+    setTimeout(showQuizResult, 600);
+  }
+}
+
+function showQuizResult() {
+  const finalDiv = document.getElementById('quizFinal');
+  if (quizScore >= 2) {
+    localStorage.setItem('level1_complete', 'true');
+    finalDiv.innerHTML = `<div class="quiz-result pass">You got ${quizScore}/3! 🎉 You passed!</div>`;
+    const nav = document.getElementById('lessonNav');
+    nav.innerHTML = `<button class="btn-next" onclick="showCertificate()">Get Your Certificate →</button>`;
+  } else {
+    finalDiv.innerHTML = `<div class="quiz-result fail">You got ${quizScore}/3. You need 2 to pass. Try the lessons again!</div>`;
+    const nav = document.getElementById('lessonNav');
+    nav.innerHTML = `<button class="btn-prev" onclick="retryLevel()">← Review Lessons</button>`;
+  }
+}
+
+function retryLevel() {
+  currentLesson = 0;
+  showLesson();
+  lessonsContainer.scrollTop = 0;
+}
+
+function showCertificate() {
+  lessonView.classList.remove('visible');
+  certificateDiv.classList.add('visible');
+  const today = new Date();
+  document.getElementById('certDate').textContent = today.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+  lessonsContainer.scrollTop = 0;
+}
+
+// Check completion on load
+if (localStorage.getItem('level1_complete')) {
+  const card = levelSelect.querySelector('.level-card');
+  card.classList.add('completed');
+  card.querySelector('.level-badge').textContent = '✓ COMPLETED';
+  card.querySelector('.level-badge').className = 'level-badge badge-complete';
+}
+</script>
+
+</body>
+</html>
